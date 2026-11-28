@@ -1,5 +1,5 @@
 """
-CO-3 / Supervised Learning Engine: SVM (RBF Kernel) Classification & Inference.
+Supervised Learning Engine: SVM (RBF Kernel) Classification & Inference.
 
 Trains and evaluates the production SVM (RBF Kernel) decision classifier with
 StandardScaler preprocessing, storing the confusion matrix and classification report.

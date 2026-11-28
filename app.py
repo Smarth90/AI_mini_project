@@ -118,7 +118,7 @@ def main() -> None:
                     Real-Time Spending &amp; Budget Decision Assistant &bull; Powered by SVM, Bayesian Risk &amp; Behavioral Clustering
                 </div>
             </div>
-            <div class="fd-course-pill">Smart Decision Engine</div>
+            <div class="fd-status-pill">Smart Decision Engine</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -183,6 +183,7 @@ def main() -> None:
             min_value=0.0,
             max_value=14.0,
             step=0.1,
+            help="How many months of essential living expenses your liquid cash savings can cover if income stops (3+ months is healthy).",
             key="emergency_fund_months",
         )
         impulse_spend_score = st.slider(
@@ -190,6 +191,7 @@ def main() -> None:
             min_value=1.0,
             max_value=10.0,
             step=0.1,
+            help="1 = planned purchases only, 10 = frequent unplanned spending.",
             key="impulse_spend_score",
         )
         income_stability = st.selectbox(
@@ -250,7 +252,12 @@ def main() -> None:
     with tab1:
         st.markdown("#### Test a Spending Decision Right Now")
         d1, d2, d3 = st.columns([1.3, 1.0, 1.0])
-        spend_item = d1.selectbox("What are you planning to spend on?", SPEND_CATEGORIES, index=0)
+        spend_category = d1.selectbox("What are you planning to spend on?", SPEND_CATEGORIES, index=0)
+        if spend_category == "Custom Spend":
+            custom_name = d1.text_input("Enter item name", value="Coffee & Snacks").strip()
+            spend_item = custom_name if custom_name else "Custom Spend"
+        else:
+            spend_item = spend_category
         spend_amount = d2.number_input(
             "How much does it cost? (₹)",
             min_value=0,
@@ -345,7 +352,12 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-        st.markdown("<div style='height:0.85rem;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
+
+        if decision["reasons"]:
+            st.markdown("**Why?**")
+            st.markdown("\n".join(f"- {reason}" for reason in decision["reasons"]))
+            st.markdown("<div style='height:0.5rem;'></div>", unsafe_allow_html=True)
 
         c_left, c_right = st.columns(2)
         with c_left:
@@ -357,24 +369,6 @@ def main() -> None:
             st.plotly_chart(
                 plot_budget_comparison(after["budget_df"]),
                 use_container_width=True,
-            )
-
-        with st.expander("How This Decision Was Calculated", expanded=False):
-            st.markdown(
-                f"""
-**1. Cashflow & Surplus Check**
-- After adding **₹{spend_amount:,.0f}** for **{spend_item}**, your total monthly outflows are **₹{after_prof['fixed_expenses'] + after_prof['discretionary_expenses'] + after_prof['monthly_debt_emi']:,.0f}** against **₹{after_prof['monthly_income']:,.0f}** income.
-- Remaining monthly surplus: **₹{decision['remaining_surplus']:,.0f}** (Savings rate moves from `{prof['savings_rate']:.1%}` to `{after_prof['savings_rate']:.1%}`).
-
-**2. SVM Financial Health Prediction**
-- Our **SVM (RBF Kernel)** classifier evaluates your 9 financial ratios after the spend and predicts **{after['ml']['predicted_label']}** (`{after['ml']['confidence']:.1%}` confidence).
-
-**3. Bayesian Financial Stress Check**
-- Given your debt-to-income (`{after_prof['debt_to_income']:.1%}`), emergency buffer (`{after_prof['emergency_fund_months']:.1f}` mo), impulse habit (`{after_prof['impulse_spend_score']:.1f}/10`), and income stability, your Bayesian distress probability is **`{after_bayes['posterior']:.1%}`**.
-
-**4. Behavioral Persona**
-- Your post-spend profile maps to **`{after['persona']['persona_name']}`**.
-                """
             )
 
     # =========================================================================

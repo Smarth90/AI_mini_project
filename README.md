@@ -1,46 +1,47 @@
-# FinDecide AI — Modular Personal Finance Decision Support System
+# FinDecide AI — Personal Finance & Spending Decision Support System
 
-**Course:** Artificial Intelligence Lab (`18B1WCI772`) Mini Project  
-**Architecture:** Neuro-Symbolic Multi-Engine Decision Support System (`CO-2` to `CO-5`)  
+**Status:** Pre-Production / Tested Staging Build  
+**Architecture:** Hybrid Neuro-Symbolic Multi-Engine Decision Support System  
 **Tech Stack:** Python, scikit-learn, NumPy, Pandas, Plotly, Streamlit
+
+FinDecide AI helps users evaluate everyday spending choices (*"Should I spend ₹1,200 on dining out today?"*), simulate counterfactual budget adjustments, and monitor model calibration and subgroup fairness across income tiers.
 
 ---
 
 ## System Architecture
 
-FinDecide AI separates every AI responsibility into a clean, single-purpose module inside `engines/`, keeping presentation and Plotly visualizations isolated inside `ui/` and `app.py`.
+FinDecide AI isolates each modeling responsibility into a dedicated module under `engines/`, while keeping styling, Plotly visualizations, and presentation inside `ui/` and `app.py`.
 
 ```text
-User Inputs / Demo Presets (app.py)
+User Inputs & Spending Queries (app.py)
         │
         ▼
 ┌───────────────────────────────────────────────────────────┐
 │                engines/data_engine.py                     │
-│  • 2,500-profile synthetic dataset (seed=42)              │
+│  • 2,500-profile synthetic corpus (seed=42)               │
 │  • Ratio normalization (fixed, disc, savings_rate, DTI)   │
 └───────┬───────────────────┬───────────────────┬───────────┘
         │                   │                   │
         ▼                   ▼                   ▼
 ┌───────────────┐   ┌───────────────┐   ┌───────────────────┐
 │  ml_engine.py │   │ bayesian_     │   │ clustering_       │
-│  (CO-3)       │   │ engine.py     │   │ engine.py (CO-3)  │
-│  SVM (RBF)    │   │ (CO-2)        │   │ PCA (2D) +        │
-│  Classifier   │   │ Laplace CPT   │   │ K-Means (k=3)     │
+│  SVM (RBF)    │   │ engine.py     │   │ engine.py         │
+│  Classifier   │   │ Laplace CPT   │   │ PCA (2D) +        │
+│  (C=1.5)      │   │ Distress Risk │   │ K-Means (k=3)     │
 └───────┬───────┘   └───────┬───────┘   └─────────┬─────────┘
         │                   │                     │
         ▼                   │                     │
 ┌───────────────────────┐   │                     │
 │   rules_engine.py     │   │                     │
-│   (CO-4)              │   │                     │
 │  • 0.65 Conf. Gate    │   │                     │
 │  • Guardrails R1–R4   │   │                     │
 └───────┬───────────────┘   │                     │
         │                   │                     │
         ▼                   ▼                     ▼
 ┌───────────────────────────────────────────────────────────┐
-│             engines/decision_orchestrator.py (CO-5)       │
+│             engines/decision_orchestrator.py              │
 │  • build_system(), analyze_profile(), simulate_what_if()  │
-│  • + fairness_engine.py (CO-4 income-tercile audit)       │
+│  • evaluate_purchase_decision() + fairness_engine.py      │
 └───────────────────────────┬───────────────────────────────┘
                             │
                             ▼
@@ -49,25 +50,25 @@ User Inputs / Demo Presets (app.py)
 
 ---
 
-## Folder Map & Module Responsibilities
+## Module Overview
 
-| File | Syllabus Mapping | Responsibility |
+| File | Layer | Responsibility |
 | :--- | :--- | :--- |
-| `engines/data_engine.py` | Data & Feature Layer | Deterministic 2,500-sample dataset generator (`seed=42`) and live user ratio calculator (`fixed_ratio`, `discretionary_ratio`, `savings_rate`, `debt_to_income`). |
-| `engines/ml_engine.py` | **CO-3** (Supervised ML) | Trains & evaluates the `SVM (RBF Kernel)` decision classifier (`StandardScaler`, confusion matrix, classification report). |
-| `engines/bayesian_engine.py` | **CO-2** (Probabilistic AI) | Learns Laplace-smoothed Conditional Probability Table `P(Evidence | Distress)` over `HighDTI`, `LowEF`, `HighImpulse`, `VolatileIncome` and computes posterior `P(Distress=1 | E)`. |
-| `engines/clustering_engine.py` | **CO-3** (Unsupervised ML) | Standardizes 4 behavioral features, fits 2D `PCA` + `KMeans(n_clusters=3)`, ranks personas by ascending mean `savings_rate`, and returns live user PCA coordinates. |
-| `engines/rules_engine.py` | **CO-4** (Symbolic Reasoning) | Enforces the `0.65` confidence gate and sequential forward-chaining guardrails (`R1_NegativeCashflow`, `R2_HighDTI`, `R3_LowEmergencyBuffer`, `R4_ImpulseGuard`). |
-| `engines/fairness_engine.py` | **CO-4** (Responsible AI) | Partitions hold-out test profiles into 3 income terciles and audits subgroup Accuracy, Weighted F1, `'Grow'` rate, and Max Accuracy Disparity. |
-| `engines/decision_orchestrator.py` | **CO-5** (Hybrid Integration) | Bundles all engines via `build_system()` and exposes `analyze_profile()`, `simulate_what_if()`, and `evaluate_purchase_decision()` for everyday spending decisions. |
-| `ui/styles.py` | Presentation Layer | Dark fintech CSS theme (`#0B1120` slate / `#111827` cards) and color-coded verdict/KPI card builders. |
-| `ui/charts.py` | Visualization Layer | Interactive Plotly figures (post-spend income breakdown, 50/30/20 budget comparison, What-If shift, confusion matrix, 2D PCA clusters, fairness bars). |
-| `train_eval.py` | CLI Verification | Standalone terminal script printing model metrics, gating stats, clustering summary, CPT, and fairness audit. |
-| `app.py` | Frontend Entry Point | 3-tab Streamlit UI featuring an everyday *"Should I Spend This Today?"* decision advisor, What-If planner, and model/fairness analytics. |
+| `engines/data_engine.py` | Data & Feature Engineering | Deterministic 2,500-sample dataset generator (`seed=42`) and live user ratio calculator (`fixed_ratio`, `discretionary_ratio`, `savings_rate`, `debt_to_income`). |
+| `engines/ml_engine.py` | Supervised Classification | Trains and evaluates the production `SVM (RBF Kernel)` classifier (`StandardScaler`, `C=1.5`, confusion matrix, classification report). |
+| `engines/bayesian_engine.py` | Probabilistic Risk | Learns a Laplace-smoothed Conditional Probability Table `P(Evidence | Distress)` over `HighDTI`, `LowEF`, `HighImpulse`, `VolatileIncome` and computes posterior `P(Distress=1 | E)`. |
+| `engines/clustering_engine.py` | Behavioral Segmentation | Standardizes 4 behavioral indicators, fits 2D `PCA` + `KMeans(n_clusters=3)`, ranks personas by ascending mean `savings_rate`, and returns live PCA coordinates. |
+| `engines/rules_engine.py` | Symbolic Safety Layer | Enforces the `0.65` confidence gate and sequential forward-chaining guardrails (`R1_NegativeCashflow`, `R2_HighDTI`, `R3_LowEmergencyBuffer`, `R4_ImpulseGuard`). |
+| `engines/fairness_engine.py` | Fairness Auditing | Partitions hold-out test profiles into 3 income terciles and audits subgroup Accuracy, Weighted F1, `'Grow'` rate, and Max Accuracy Disparity. |
+| `engines/decision_orchestrator.py` | Decision Orchestration | Bundles all engines via `build_system()` and exposes `analyze_profile()`, `simulate_what_if()`, and `evaluate_purchase_decision()`. |
+| `ui/styles.py` | Presentation Styling | Dark fintech CSS theme (`#0B1120` slate / `#111827` cards) and color-coded verdict/KPI card builders. |
+| `ui/charts.py` | Interactive Visuals | Plotly figures for post-spend cashflow breakdown, 50/30/20 budget target comparison, What-If shift, confusion matrix, 2D PCA clusters, and fairness bars. |
+| `train_eval.py` | CLI Verification | Standalone terminal script printing model metrics, gating stats, clustering summary, Bayesian CPT, and fairness audit. |
+| `app.py` | Application Entry Point | 3-tab Streamlit UI featuring an everyday *"Should I Spend This Today?"* decision advisor, Budget What-If Planner, and Model & Fairness Analytics. |
 
 ---
 
-## Verified Evaluation Metrics (`n = 2500`, 80/20 Stratified Split, `seed = 42`)
+## Staging Verification Metrics (`n = 2500`, 80/20 Stratified Split, `seed = 42`)
 
 ### Production Decision Model (`engines/ml_engine.py`)
 - **Classifier:** `SVC(kernel='rbf', C=1.5, probability=True, random_state=42)` with `StandardScaler`
@@ -75,7 +76,7 @@ User Inputs / Demo Presets (app.py)
 - **Weighted F1 Score:** `0.8890`
 - **Macro F1 Score:** `0.8910`
 
-### Confidence Gate, Symbolic Rules, Clustering, Bayesian & Fairness Audit
+### Confidence Gate, Safety Rules, Clustering, Bayesian Risk & Fairness
 - **Confidence Gate (`threshold = 0.65`):**
   - High Confidence (`>= 0.65`): `454 / 500` (`90.80%`) -> **`92.29%` Accuracy**
   - Uncertain / Conservative Fallback (`< 0.65`): `46 / 500` (`9.20%`) -> **`56.52%` Accuracy**
@@ -106,12 +107,12 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 2. Run Standalone CLI Training & Evaluation
+### 2. Run Pre-Production Verification Suite
 ```bash
 python train_eval.py
 ```
 
-### 3. Launch the Interactive Streamlit Dashboard
+### 3. Launch the Interactive Dashboard
 ```bash
 streamlit run app.py
 ```

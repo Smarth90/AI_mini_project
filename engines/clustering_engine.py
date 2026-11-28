@@ -1,5 +1,5 @@
 """
-CO-3 / Unsupervised Learning Engine: PCA + K-Means Behavioral Persona Segmentation.
+Unsupervised Learning Engine: PCA + K-Means Behavioral Persona Segmentation.
 
 Standardizes 4 core behavioral indicators, projects profiles onto 2D PCA space,
 clusters into 3 financial personas via K-Means, and ranks clusters by savings rate.

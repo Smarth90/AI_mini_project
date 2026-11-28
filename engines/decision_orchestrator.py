@@ -1,8 +1,9 @@
 """
-CO-5 / Decision Orchestrator: Unified Multi-Engine Pipeline & What-If Simulator.
+Decision Orchestrator: Unified Multi-Engine Pipeline & What-If Simulator.
 
 Builds and caches all trained engines once via build_system(), then runs
-analyze_profile() and simulate_what_if() to produce a single structured output.
+analyze_profile(), simulate_what_if(), and evaluate_purchase_decision()
+to produce structured decision outputs.
 """
 
 from __future__ import annotations

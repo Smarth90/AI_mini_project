@@ -1,5 +1,5 @@
 """
-CO-4 / Responsible AI Engine: Income-Tercile Subgroup Fairness Audit.
+Responsible AI Engine: Income-Tercile Subgroup Fairness Audit.
 
 Evaluates the production model across 3 equal-count monthly income terciles
 to measure subgroup Accuracy, Weighted F1, 'Grow' recommendation rate, and

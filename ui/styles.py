@@ -73,7 +73,7 @@ def get_global_css() -> str:
             color: #94A3B8;
             margin: 0.2rem 0 0 0;
         }
-        .fd-course-pill {
+        .fd-status-pill {
             font-size: 0.78rem;
             font-weight: 600;
             color: #10B981;

@@ -1,5 +1,5 @@
 """
-Standalone CLI training & evaluation script for FinDecide AI (18B1WCI772).
+Standalone CLI training & evaluation script for FinDecide AI.
 
 Demonstrates all modular AI engines (SVM-RBF classifier evaluation, confidence gating,
 symbolic safety rules, PCA + K-Means clustering, Bayesian CPT, and
@@ -37,7 +37,7 @@ def main() -> None:
     print(f"Dataset Size      : {len(df)} profiles (80/20 stratified split)")
     print(f"Class Distribution: {dist_str}")
 
-    _print_banner("1. Decision Model Evaluation — SVM (RBF Kernel, CO-3)")
+    _print_banner("1. Decision Model Evaluation — SVM (RBF Kernel)")
     m = ml["metrics"]
     print(f"Model             : {ml['model_name']} (StandardScaler, C=1.5)")
     print(f"Hold-Out Accuracy : {m['accuracy'] * 100:.2f}%")
@@ -58,7 +58,7 @@ def main() -> None:
     print("\nPer-Class Classification Report:")
     print(pd.DataFrame(rep_rows).to_string(index=False))
 
-    _print_banner("2. Confusion Matrix & Confidence Gate (CO-4)")
+    _print_banner("2. Confusion Matrix & Confidence Gate")
     print("Confusion Matrix (rows=Actual [0,1,2], cols=Predicted [0,1,2]):")
     print(ml["confusion_matrix"])
     print(
@@ -73,7 +73,7 @@ def main() -> None:
         f"Post-Rule Test Accuracy   : {gating['post_rule_accuracy']*100:.2f}%"
     )
 
-    _print_banner("3. Unsupervised PCA + K-Means Behavioral Clustering (CO-3)")
+    _print_banner("3. Unsupervised PCA + K-Means Behavioral Clustering")
     ev = cluster["explained_variance_ratio"]
     print(f"Silhouette Score (4D scaled) : {cluster['silhouette_score']:.4f}")
     print(f"PCA Explained Variance Ratio : PC1={ev[0]*100:.2f}%, PC2={ev[1]*100:.2f}%")
@@ -84,7 +84,7 @@ def main() -> None:
     csum["Mean_Impulse"] = csum["Mean_Impulse"].map(lambda v: f"{v:.2f}")
     print(csum.to_string(index=False))
 
-    _print_banner("4. Bayesian Distress CPT (Laplace-Smoothed, CO-2)")
+    _print_banner("4. Bayesian Distress CPT (Laplace-Smoothed)")
     print(f"Prior P(Distress=1): {bayes['prior_distress']:.4f}")
     cpt = bayes["cpt_df"].copy()
     cpt["P(E=1 | Distress=1)"] = cpt["P(E=1 | Distress=1)"].map(lambda v: f"{v:.4f}")
@@ -92,7 +92,7 @@ def main() -> None:
     cpt["Likelihood Ratio"] = cpt["Likelihood Ratio"].map(lambda v: f"{v:.2f}x")
     print(cpt.to_string(index=False))
 
-    _print_banner("5. Income-Tercile Fairness Audit (CO-4)")
+    _print_banner("5. Income-Tercile Fairness Audit")
     fair = fairness["audit_df"].copy()
     fair["Accuracy"] = fair["Accuracy"].map(lambda v: f"{v*100:.2f}%")
     fair["Weighted F1"] = fair["Weighted F1"].map(lambda v: f"{v:.4f}")

@@ -1,5 +1,5 @@
 """
-CO-2 / Probabilistic Reasoning Engine: Bayesian Financial Distress Estimator.
+Probabilistic Reasoning Engine: Bayesian Financial Distress Estimator.
 
 Learns a Laplace-smoothed Conditional Probability Table (CPT) over binary
 financial risk indicators and computes the posterior probability of distress

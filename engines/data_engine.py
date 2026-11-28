@@ -1,5 +1,5 @@
 """
-CO-2 / Data Layer: Synthetic Personal Finance Dataset & Feature Engineering.
+Data Layer: Synthetic Personal Finance Dataset & Feature Engineering.
 
 Generates a deterministic 2,500-profile personal finance dataset and converts
 raw rupee inputs from the UI into standardized financial health ratios.
