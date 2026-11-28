@@ -41,6 +41,48 @@ def _apply_dark_theme(fig: go.Figure, title: str, height: int = 340) -> go.Figur
     return fig
 
 
+def plot_income_allocation_after_spend(profile_before: dict, spend_amount: float, item_name: str) -> go.Figure:
+    """Horizontal stacked/grouped breakdown showing where monthly income goes after this spend."""
+    income = max(float(profile_before["monthly_income"]), 1.0)
+    fixed = float(profile_before["fixed_expenses"])
+    emi = float(profile_before["monthly_debt_emi"])
+    disc = float(profile_before["discretionary_expenses"])
+    remaining = income - (fixed + emi + disc + spend_amount)
+
+    labels = [
+        "Fixed Bills",
+        "Debt / EMI",
+        "Existing Wants",
+        f"This Spend ({item_name})",
+        "Savings Left" if remaining >= 0 else "Over Budget Deficit",
+    ]
+    values = [fixed, emi, disc, spend_amount, abs(remaining)]
+    colors = [
+        "#64748B",
+        "#A78BFA",
+        "#38BDF8",
+        "#F59E0B",
+        "#10B981" if remaining >= 0 else "#EF4444",
+    ]
+
+    fig = go.Figure(
+        go.Bar(
+            x=values,
+            y=labels,
+            orientation="h",
+            marker=dict(color=colors, line=dict(color="#0B1120", width=1)),
+            text=[f"₹{v:,.0f} ({v / income * 100:.1f}%)" for v in values],
+            textposition="outside",
+            hovertemplate="%{y}: ₹%{x:,.0f}<extra></extra>",
+        )
+    )
+    fig = _apply_dark_theme(fig, "Monthly Cashflow Breakdown (After This Spend)", height=320)
+    max_x = max(values) * 1.32 if values else income
+    fig.update_xaxes(range=[0, max(max_x, 1000.0)], title_text="Amount (₹)")
+    fig.update_yaxes(autorange="reversed")
+    return fig
+
+
 def plot_class_probabilities(probabilities: dict[int, float]) -> go.Figure:
     """Horizontal bar chart of SVM predicted class probabilities."""
     tiers = [0, 1, 2]

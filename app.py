@@ -1,24 +1,36 @@
+"""
+FinDecide AI — Personal Finance & Everyday Spending Decision Support System.
+
+Streamlit presentation entry point connecting the modular AI engines (engines/)
+and dark fintech UI components (ui/).
+"""
+
 from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
 
 from engines.data_engine import STABILITY_LABELS, compute_user_profile
-from engines.decision_orchestrator import analyze_profile, build_system, simulate_what_if
+from engines.decision_orchestrator import (
+    analyze_profile,
+    build_system,
+    evaluate_purchase_decision,
+    simulate_what_if,
+)
 from ui.charts import (
     plot_budget_comparison,
-    plot_class_probabilities,
     plot_confusion_matrix,
     plot_fairness_audit,
+    plot_income_allocation_after_spend,
     plot_pca_clusters,
     plot_whatif_probability_shift,
 )
 from ui.styles import (
     TIER_STYLES,
+    VERDICT_STYLES,
     get_global_css,
-    render_decision_banner,
     render_kpi_card,
-    render_rule_row,
+    render_purchase_banner,
     render_sidebar_pills,
 )
 
@@ -55,6 +67,15 @@ DEMO_PRESETS: dict[str, dict] = {
     },
 }
 
+SPEND_CATEGORIES: list[str] = [
+    "Dining Out",
+    "Shopping / Gadget",
+    "Entertainment / Outing",
+    "Weekend Travel",
+    "Monthly Subscription",
+    "Custom Spend",
+]
+
 
 @st.cache_resource
 def load_system() -> dict:
@@ -77,7 +98,7 @@ def _apply_preset(preset_name: str) -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="FinDecide AI — Personal Finance DSS",
+        page_title="FinDecide AI — Smart Spending & Financial Decisions",
         page_icon="💠",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -94,40 +115,40 @@ def main() -> None:
             <div>
                 <div class="fd-title">FinDecide AI</div>
                 <div class="fd-subtitle">
-                    Neuro-Symbolic Personal Finance Decision Support System &bull; SVM + Bayesian Risk + K-Means + Safety Guardrails
+                    Real-Time Spending &amp; Budget Decision Assistant &bull; Powered by SVM, Bayesian Risk &amp; Behavioral Clustering
                 </div>
             </div>
-            <div class="fd-course-pill">AI Lab (18B1WCI772) &bull; CO-2 to CO-5</div>
+            <div class="fd-course-pill">Smart Decision Engine</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # ── Sidebar: Presets, User Inputs & Live Summary Pills ────────────────────
+    # ── Sidebar: Presets, User Baseline & Live Summary Pills ──────────────────
     with st.sidebar:
-        st.markdown("### One-Click Demo Presets")
+        st.markdown("### Quick Profile Presets")
         p_col1, p_col2 = st.columns(2)
         p_col1.button(
-            "Debt-Stressed",
+            "Tight Budget",
             use_container_width=True,
             on_click=_apply_preset,
             args=("Debt-Stressed Profile",),
         )
         p_col2.button(
-            "Optimizer",
+            "Balanced",
             use_container_width=True,
             on_click=_apply_preset,
             args=("Borderline / Optimizer",),
         )
         st.button(
-            "Wealth Builder",
+            "High Surplus",
             use_container_width=True,
             on_click=_apply_preset,
             args=("Wealth Builder",),
         )
 
         st.markdown("---")
-        st.markdown("### Financial Profile Inputs")
+        st.markdown("### Your Monthly Finances")
 
         monthly_income = st.slider(
             "Monthly Income (₹)",
@@ -137,14 +158,14 @@ def main() -> None:
             key="monthly_income",
         )
         fixed_expenses = st.number_input(
-            "Fixed Expenses (₹ / mo)",
+            "Fixed Bills & Rent (₹ / mo)",
             min_value=0,
             max_value=260000,
             step=500,
             key="fixed_expenses",
         )
         discretionary_expenses = st.number_input(
-            "Discretionary Expenses (₹ / mo)",
+            "Current Wants / Lifestyle Spend (₹ / mo)",
             min_value=0,
             max_value=260000,
             step=500,
@@ -165,7 +186,7 @@ def main() -> None:
             key="emergency_fund_months",
         )
         impulse_spend_score = st.slider(
-            "Impulse Spending Score (1–10)",
+            "Impulse Spending Habit (1–10)",
             min_value=1.0,
             max_value=10.0,
             step=0.1,
@@ -197,7 +218,7 @@ def main() -> None:
         }
         live_profile = compute_user_profile(user_inputs)
         st.markdown("---")
-        st.markdown("### Live Ratio Summary")
+        st.markdown("### Baseline Summary")
         st.markdown(
             render_sidebar_pills(
                 savings_rate=live_profile["savings_rate"],
@@ -207,7 +228,6 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
-    # Run full multi-engine analysis for current inputs
     analysis = analyze_profile(system, user_inputs)
     rules_res = analysis["rules"]
     ml_res = analysis["ml"]
@@ -218,74 +238,109 @@ def main() -> None:
     # ── Main 3-Tab Layout ─────────────────────────────────────────────────────
     tab1, tab2, tab3 = st.tabs(
         [
-            "Live Decision Analyzer",
-            "Interactive What-If Simulator",
-            "AI Lab Evaluation & Fairness Audit",
+            "Should I Spend This Today?",
+            "Budget What-If Planner",
+            "Model & Fairness Analytics",
         ]
     )
 
     # =========================================================================
-    # TAB 1: LIVE DECISION ANALYZER
+    # TAB 1: DAILY SPENDING / PURCHASE DECISION MAKER
     # =========================================================================
     with tab1:
+        st.markdown("#### Test a Spending Decision Right Now")
+        d1, d2, d3 = st.columns([1.3, 1.0, 1.0])
+        spend_item = d1.selectbox("What are you planning to spend on?", SPEND_CATEGORIES, index=0)
+        spend_amount = d2.number_input(
+            "How much does it cost? (₹)",
+            min_value=0,
+            max_value=250000,
+            value=1200,
+            step=100,
+        )
+        spend_freq = d3.radio(
+            "How often?",
+            options=["One-time today", "Every month (recurring)"],
+            horizontal=True,
+        )
+
+        decision = evaluate_purchase_decision(
+            system=system,
+            user_inputs=user_inputs,
+            item_name=spend_item,
+            amount=spend_amount,
+            is_recurring=(spend_freq == "Every month (recurring)"),
+        )
+        after = decision["after"]
+        after_prof = after["profile"]
+        after_rules = after["rules"]
+        after_bayes = after["bayesian"]
+        verdict_accent = VERDICT_STYLES[decision["verdict_code"]]["accent"]
+
         st.markdown(
-            render_decision_banner(
-                final_tier=rules_res["final_tier"],
-                ml_label=ml_res["predicted_label"],
-                override_applied=rules_res["override_applied"],
-                gate_status=rules_res["gate_status"],
-                net_surplus=prof["net_surplus"],
+            render_purchase_banner(
+                verdict_code=decision["verdict_code"],
+                verdict_title=decision["verdict_title"],
+                verdict_summary=decision["verdict_summary"],
+                remaining_surplus=decision["remaining_surplus"],
             ),
             unsafe_allow_html=True,
         )
 
-        tier_accent = TIER_STYLES[rules_res["final_tier"]]["accent"]
-        gate_accent = "#10B981" if rules_res["is_confident"] else "#F59E0B"
+        verdict_word = {
+            "YES": "Yes — Go Ahead",
+            "CAUTION": "Caution — Borderline",
+            "NO": "No — Skip Today",
+        }[decision["verdict_code"]]
+
         bayes_accent = (
             "#EF4444"
-            if bayes_res["posterior"] >= 0.60
-            else ("#F59E0B" if bayes_res["posterior"] >= 0.30 else "#10B981")
+            if after_bayes["posterior"] >= 0.60
+            else ("#F59E0B" if after_bayes["posterior"] >= 0.30 else "#10B981")
         )
+        sr_delta = (after_prof["savings_rate"] - prof["savings_rate"]) * 100.0
 
         k1, k2, k3, k4 = st.columns(4)
         with k1:
             st.markdown(
                 render_kpi_card(
-                    "Final Action Tier",
-                    f"{rules_res['final_label']} (Tier {rules_res['final_tier']})",
-                    rules_res["final_description"],
-                    accent=tier_accent,
+                    "Decision Verdict",
+                    verdict_word,
+                    f"Uses {min(decision['surplus_share_used'], 1.0)*100:.0f}% of remaining monthly surplus"
+                    if prof["net_surplus"] > 0
+                    else "Monthly cashflow is currently negative",
+                    accent=verdict_accent,
                 ),
                 unsafe_allow_html=True,
             )
         with k2:
+            sign = "+" if decision["remaining_surplus"] >= 0 else "-"
             st.markdown(
                 render_kpi_card(
-                    "ML Confidence & Gate",
-                    f"{ml_res['confidence'] * 100:.1f}%",
-                    rules_res["gate_status"],
-                    accent=gate_accent,
+                    "Cash Left After Spend",
+                    f"{sign}₹{abs(decision['remaining_surplus']):,.0f}",
+                    f"Safe daily pace: ₹{decision['daily_safe_spend']:,.0f}/day",
+                    accent="#10B981" if decision["remaining_surplus"] >= 0 else "#EF4444",
                 ),
                 unsafe_allow_html=True,
             )
         with k3:
-            active_str = ", ".join(bayes_res["active_flags"]) if bayes_res["active_flags"] else "None active"
             st.markdown(
                 render_kpi_card(
-                    "Bayesian Distress Risk",
-                    f"{bayes_res['posterior'] * 100:.1f}% ({bayes_res['risk_band']})",
-                    f"Prior: {bayes_res['prior'] * 100:.1f}% | Flags: {active_str}",
-                    accent=bayes_accent,
+                    "Savings Rate Impact",
+                    f"{after_prof['savings_rate']*100:.1f}%",
+                    f"Before: {prof['savings_rate']*100:.1f}% ({sr_delta:+.1f}% change)",
+                    accent="#38BDF8",
                 ),
                 unsafe_allow_html=True,
             )
         with k4:
             st.markdown(
                 render_kpi_card(
-                    "Behavioral Persona",
-                    persona_res["persona_name"],
-                    f"Cluster {persona_res['cluster_id'] + 1} of 3 (PCA: {persona_res['pca_x']:.2f}, {persona_res['pca_y']:.2f})",
-                    accent="#38BDF8",
+                    "Post-Spend Risk & Tier",
+                    f"{after_bayes['risk_band']} ({after_bayes['posterior']*100:.0f}%)",
+                    f"Financial Tier: {after_rules['final_label']} • {after['persona']['persona_name']}",
+                    accent=bayes_accent,
                 ),
                 unsafe_allow_html=True,
             )
@@ -295,48 +350,40 @@ def main() -> None:
         c_left, c_right = st.columns(2)
         with c_left:
             st.plotly_chart(
-                plot_class_probabilities(ml_res["probabilities"]),
+                plot_income_allocation_after_spend(prof, spend_amount, spend_item),
                 use_container_width=True,
             )
         with c_right:
             st.plotly_chart(
-                plot_budget_comparison(analysis["budget_df"]),
+                plot_budget_comparison(after["budget_df"]),
                 use_container_width=True,
             )
 
-        st.markdown("#### Expert Safety Guardrails (CO-4 Forward-Chaining Rules)")
-        for rule in rules_res["rule_trace"]:
-            st.markdown(render_rule_row(rule), unsafe_allow_html=True)
-
-        with st.expander("How This Decision Was Made", expanded=False):
+        with st.expander("How This Decision Was Calculated", expanded=False):
             st.markdown(
                 f"""
-**1. Data & Ratio Engineering (`engines/data_engine.py`)**
-- Raw inputs were normalized into **Fixed Ratio** (`{prof['fixed_ratio']:.1%}`), **Discretionary Ratio** (`{prof['discretionary_ratio']:.1%}`), **Savings Rate** (`{prof['savings_rate']:.1%}`), and **Debt-to-Income** (`{prof['debt_to_income']:.1%}`).
+**1. Cashflow & Surplus Check**
+- After adding **₹{spend_amount:,.0f}** for **{spend_item}**, your total monthly outflows are **₹{after_prof['fixed_expenses'] + after_prof['discretionary_expenses'] + after_prof['monthly_debt_emi']:,.0f}** against **₹{after_prof['monthly_income']:,.0f}** income.
+- Remaining monthly surplus: **₹{decision['remaining_surplus']:,.0f}** (Savings rate moves from `{prof['savings_rate']:.1%}` to `{after_prof['savings_rate']:.1%}`).
 
-**2. Supervised ML Classification (`engines/ml_engine.py` — CO-3)**
-- Standardized features were passed to the **SVM (RBF Kernel)** classifier trained on 2,000 profiles (`89.00%` hold-out accuracy).
-- Predicted raw class: **`{ml_res['predicted_label']}`** with probabilities — Stabilize: `{ml_res['probabilities'][0]:.1%}`, Optimize: `{ml_res['probabilities'][1]:.1%}`, Grow: `{ml_res['probabilities'][2]:.1%}`.
+**2. SVM Financial Health Prediction**
+- Our **SVM (RBF Kernel)** classifier evaluates your 9 financial ratios after the spend and predicts **{after['ml']['predicted_label']}** (`{after['ml']['confidence']:.1%}` confidence).
 
-**3. Bayesian Distress Posterior (`engines/bayesian_engine.py` — CO-2)**
-- Starting from empirical distress prior `P(Distress=1) = {bayes_res['prior']:.2%}`, Bayes' theorem updated risk across 4 binary indicators (`HighDTI={bayes_res['evidence_flags']['HighDTI']}`, `LowEF={bayes_res['evidence_flags']['LowEF']}`, `HighImpulse={bayes_res['evidence_flags']['HighImpulse']}`, `VolatileIncome={bayes_res['evidence_flags']['VolatileIncome']}`) to yield posterior **`{bayes_res['posterior']:.2%}`**.
+**3. Bayesian Financial Stress Check**
+- Given your debt-to-income (`{after_prof['debt_to_income']:.1%}`), emergency buffer (`{after_prof['emergency_fund_months']:.1f}` mo), impulse habit (`{after_prof['impulse_spend_score']:.1f}/10`), and income stability, your Bayesian distress probability is **`{after_bayes['posterior']:.1%}`**.
 
-**4. Unsupervised Behavioral Clustering (`engines/clustering_engine.py` — CO-3)**
-- Projected onto 2D PCA (`PC1={persona_res['pca_x']:.2f}`, `PC2={persona_res['pca_y']:.2f}`) and matched via K-Means (`k=3`) to persona **`{persona_res['persona_name']}`**.
-
-**5. Confidence Gate & Symbolic Guardrails (`engines/rules_engine.py` — CO-4 & CO-5)**
-- Confidence `{ml_res['confidence']:.1%}` vs. `65.0%` gate: **{rules_res['gate_status']}**.
-- Sequential rules `R1`–`R4` evaluated: **{"Override applied -> " + rules_res['final_label'] if rules_res['override_applied'] else "No override; ML tier preserved (" + rules_res['final_label'] + ")"}**.
+**4. Behavioral Persona**
+- Your post-spend profile maps to **`{after['persona']['persona_name']}`**.
                 """
             )
 
     # =========================================================================
-    # TAB 2: INTERACTIVE WHAT-IF SIMULATOR
+    # TAB 2: BUDGET WHAT-IF PLANNER
     # =========================================================================
     with tab2:
         st.markdown("#### Counterfactual Budget & Liquidity Intervention")
         st.caption(
-            "Adjust discretionary spending, debt EMI, and emergency fund runway to test how your ML tier, safety guardrails, and distress probability respond."
+            "Adjust discretionary spending, debt EMI, and emergency fund runway to test how your financial health tier and distress probability improve."
         )
 
         s1, s2, s3 = st.columns(3)
@@ -386,7 +433,7 @@ def main() -> None:
             st.markdown("##### Simulated Profile")
             s_tier_color = TIER_STYLES[sim_rules["final_tier"]]["accent"]
             tier_changed = (
-                f"Upgraded/Changed from {rules_res['final_label']}"
+                f"Changed from {rules_res['final_label']}"
                 if sim_rules["final_tier"] != rules_res["final_tier"]
                 else "Same Final Tier"
             )
@@ -400,14 +447,14 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
             st.markdown("<div style='height:0.5rem;'></div>", unsafe_allow_html=True)
-            sr_delta = (sim_prof["savings_rate"] - prof["savings_rate"]) * 100.0
+            sr_delta_sim = (sim_prof["savings_rate"] - prof["savings_rate"]) * 100.0
             dti_delta = (sim_prof["debt_to_income"] - prof["debt_to_income"]) * 100.0
             risk_delta = (sim_bayes["posterior"] - bayes_res["posterior"]) * 100.0
             surplus_delta = sim_prof["net_surplus"] - prof["net_surplus"]
             st.markdown(
                 render_kpi_card(
                     "Simulated Ratios & Risk (Deltas)",
-                    f"Savings: {sim_prof['savings_rate']*100:.1f}% ({sr_delta:+.1f}%) | DTI: {sim_prof['debt_to_income']*100:.1f}% ({dti_delta:+.1f}%)",
+                    f"Savings: {sim_prof['savings_rate']*100:.1f}% ({sr_delta_sim:+.1f}%) | DTI: {sim_prof['debt_to_income']*100:.1f}% ({dti_delta:+.1f}%)",
                     f"Distress Risk: {sim_bayes['posterior']*100:.1f}% ({risk_delta:+.1f}%) | Surplus Delta: +₹{surplus_delta:,.0f}/mo",
                 ),
                 unsafe_allow_html=True,
@@ -420,7 +467,7 @@ def main() -> None:
         )
 
     # =========================================================================
-    # TAB 3: AI LAB EVALUATION & FAIRNESS AUDIT
+    # TAB 3: MODEL & FAIRNESS ANALYTICS
     # =========================================================================
     with tab3:
         ml_bundle = system["ml"]
@@ -429,7 +476,7 @@ def main() -> None:
         bayes_bundle = system["bayesian"]
         fairness_bundle = system["fairness"]
 
-        st.markdown("#### 1. Decision Model Performance — SVM (RBF Kernel, CO-3)")
+        st.markdown("#### 1. Decision Model Performance — SVM (RBF Kernel)")
         m_stats = ml_bundle["metrics"]
         m1, m2, m3, m4 = st.columns(4)
         with m1:
@@ -473,14 +520,14 @@ def main() -> None:
             )
 
         st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
-        st.markdown("#### 2. Confusion Matrix, Confidence Gate & Rule Override Audit (CO-4)")
-        g1, g2, g3, g4 = st.columns(4)
+        st.markdown("#### 2. Confusion Matrix & Confidence Calibration")
+        g1, g2 = st.columns(2)
         with g1:
             st.markdown(
                 render_kpi_card(
-                    "High-Confidence Gate (>=0.65)",
-                    f"{audit_rules['high_conf_accuracy']*100:.2f}% Acc",
-                    f"{audit_rules['high_conf_count']} / {audit_rules['n_test']} samples ({audit_rules['high_conf_pct']*100:.1f}%)",
+                    "High-Confidence Predictions (>= 65%)",
+                    f"{audit_rules['high_conf_accuracy']*100:.2f}% Accuracy",
+                    f"{audit_rules['high_conf_count']} / {audit_rules['n_test']} test profiles ({audit_rules['high_conf_pct']*100:.1f}%)",
                     accent="#10B981",
                 ),
                 unsafe_allow_html=True,
@@ -488,30 +535,10 @@ def main() -> None:
         with g2:
             st.markdown(
                 render_kpi_card(
-                    "Uncertain / Fallback (<0.65)",
-                    f"{audit_rules['uncertain_accuracy']*100:.2f}% Acc",
-                    f"{audit_rules['uncertain_count']} / {audit_rules['n_test']} samples ({audit_rules['uncertain_pct']*100:.1f}%)",
+                    "Borderline / Uncertain (< 65%)",
+                    f"{audit_rules['uncertain_accuracy']*100:.2f}% Accuracy",
+                    f"{audit_rules['uncertain_count']} / {audit_rules['n_test']} test profiles ({audit_rules['uncertain_pct']*100:.1f}%)",
                     accent="#F59E0B",
-                ),
-                unsafe_allow_html=True,
-            )
-        with g3:
-            st.markdown(
-                render_kpi_card(
-                    "Expert Rule Overrides",
-                    f"{audit_rules['override_count']} ({audit_rules['override_rate']*100:.2f}%)",
-                    f"Post-rule accuracy: {audit_rules['post_rule_accuracy']*100:.2f}%",
-                    accent="#38BDF8",
-                ),
-                unsafe_allow_html=True,
-            )
-        with g4:
-            rc = audit_rules["rule_counts"]
-            st.markdown(
-                render_kpi_card(
-                    "Rule Triggers (Test Set)",
-                    f"R1:{rc['R1_NegativeCashflow']} R2:{rc['R2_HighDTI']} R3:{rc['R3_LowEmergencyBuffer']} R4:{rc['R4_ImpulseGuard']}",
-                    "Sequential R1-R4 safety interventions",
                 ),
                 unsafe_allow_html=True,
             )
@@ -539,9 +566,9 @@ def main() -> None:
                 )
             st.dataframe(pd.DataFrame(rep_rows), use_container_width=True, hide_index=True)
 
-        st.markdown("#### 3. Unsupervised PCA + K-Means Persona Segmentation (CO-3)")
+        st.markdown("#### 3. Behavioral Persona Clustering (PCA + K-Means)")
         st.caption(
-            f"Silhouette Score (4D standardized behavioral space): **{cluster_bundle['silhouette_score']:.4f}** | Your live profile is highlighted as a **Gold Star**."
+            f"Silhouette Score (4D standardized behavioral space): **{cluster_bundle['silhouette_score']:.4f}** | Your baseline profile is highlighted as a **Gold Star**."
         )
         p_left, p_right = st.columns([1.4, 1.0])
         with p_left:
@@ -566,7 +593,7 @@ def main() -> None:
             ).drop(columns=["cluster_id"])
             st.dataframe(csum, use_container_width=True, hide_index=True)
 
-        st.markdown("#### 4. Bayesian CPT & Income-Tercile Fairness Audit (CO-2 & CO-4)")
+        st.markdown("#### 4. Bayesian Risk Table & Income-Tier Fairness Audit")
         f_left, f_right = st.columns(2)
         with f_left:
             st.markdown(
@@ -596,4 +623,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

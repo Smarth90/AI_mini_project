@@ -197,6 +197,54 @@ def get_global_css() -> str:
     """
 
 
+VERDICT_STYLES: dict[str, dict[str, str]] = {
+    "NO": {
+        "badge": "SKIP TODAY",
+        "accent": "#EF4444",
+        "bg_tint": "rgba(239, 68, 68, 0.12)",
+        "border": "rgba(239, 68, 68, 0.45)",
+    },
+    "CAUTION": {
+        "badge": "THINK TWICE / BALANCE",
+        "accent": "#F59E0B",
+        "bg_tint": "rgba(245, 158, 11, 0.12)",
+        "border": "rgba(245, 158, 11, 0.45)",
+    },
+    "YES": {
+        "badge": "GO AHEAD",
+        "accent": "#10B981",
+        "bg_tint": "rgba(16, 185, 129, 0.12)",
+        "border": "rgba(16, 185, 129, 0.45)",
+    },
+}
+
+
+def render_purchase_banner(
+    verdict_code: str,
+    verdict_title: str,
+    verdict_summary: str,
+    remaining_surplus: float,
+) -> str:
+    """Build the color-coded hero banner for an everyday spending decision."""
+    style = VERDICT_STYLES[verdict_code]
+    sign = "+" if remaining_surplus >= 0 else "-"
+    surplus_fmt = f"{sign}₹{abs(remaining_surplus):,.0f}/mo"
+
+    return f"""
+    <div class="fd-banner" style="background:{style['bg_tint']}; border:1px solid {style['border']}; border-left:5px solid {style['accent']};">
+        <div class="fd-banner-badge" style="color:{style['accent']}; background:rgba(15,23,42,0.75); border:1px solid {style['border']};">
+            {style['badge']}
+        </div>
+        <div class="fd-banner-title">
+            <span style="color:{style['accent']};">{html.escape(verdict_title)}</span>
+        </div>
+        <div class="fd-banner-sub">
+            {html.escape(verdict_summary)} &nbsp;|&nbsp; Cash Left This Month: <b>{surplus_fmt}</b>
+        </div>
+    </div>
+    """
+
+
 def render_decision_banner(
     final_tier: int,
     ml_label: str,

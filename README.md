@@ -59,11 +59,11 @@ User Inputs / Demo Presets (app.py)
 | `engines/clustering_engine.py` | **CO-3** (Unsupervised ML) | Standardizes 4 behavioral features, fits 2D `PCA` + `KMeans(n_clusters=3)`, ranks personas by ascending mean `savings_rate`, and returns live user PCA coordinates. |
 | `engines/rules_engine.py` | **CO-4** (Symbolic Reasoning) | Enforces the `0.65` confidence gate and sequential forward-chaining guardrails (`R1_NegativeCashflow`, `R2_HighDTI`, `R3_LowEmergencyBuffer`, `R4_ImpulseGuard`). |
 | `engines/fairness_engine.py` | **CO-4** (Responsible AI) | Partitions hold-out test profiles into 3 income terciles and audits subgroup Accuracy, Weighted F1, `'Grow'` rate, and Max Accuracy Disparity. |
-| `engines/decision_orchestrator.py` | **CO-5** (Hybrid Integration) | Bundles all engines via `build_system()` and exposes `analyze_profile()` + `simulate_what_if()`. |
-| `ui/styles.py` | Presentation Layer | Dark fintech CSS theme (`#0B1120` slate / `#111827` cards) and color-coded decision banner/card builders. |
-| `ui/charts.py` | Visualization Layer | 6 interactive Plotly figures (probabilities, 50/30/20 budget comparison, What-If shift, confusion matrix, 2D PCA clusters, fairness bars). |
+| `engines/decision_orchestrator.py` | **CO-5** (Hybrid Integration) | Bundles all engines via `build_system()` and exposes `analyze_profile()`, `simulate_what_if()`, and `evaluate_purchase_decision()` for everyday spending decisions. |
+| `ui/styles.py` | Presentation Layer | Dark fintech CSS theme (`#0B1120` slate / `#111827` cards) and color-coded verdict/KPI card builders. |
+| `ui/charts.py` | Visualization Layer | Interactive Plotly figures (post-spend income breakdown, 50/30/20 budget comparison, What-If shift, confusion matrix, 2D PCA clusters, fairness bars). |
 | `train_eval.py` | CLI Verification | Standalone terminal script printing model metrics, gating stats, clustering summary, CPT, and fairness audit. |
-| `app.py` | Frontend Entry Point | 3-tab Streamlit UI with 3 one-click demo presets, live ratio pills, and expandable decision explanation panel. |
+| `app.py` | Frontend Entry Point | 3-tab Streamlit UI featuring an everyday *"Should I Spend This Today?"* decision advisor, What-If planner, and model/fairness analytics. |
 
 ---
 

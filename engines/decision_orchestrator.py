@@ -114,3 +114,101 @@ def simulate_what_if(
 
     return analyze_profile(system, simulated_inputs)
 
+
+def evaluate_purchase_decision(
+    system: dict,
+    user_inputs: dict,
+    item_name: str,
+    amount: float,
+    is_recurring: bool = False,
+) -> dict:
+    """Evaluate a concrete spending decision (e.g., eating out today for Rs. X)."""
+    spend = max(float(amount), 0.0)
+    before = analyze_profile(system, user_inputs)
+
+    after_inputs = dict(user_inputs)
+    after_inputs["discretionary_expenses"] = float(user_inputs["discretionary_expenses"]) + spend
+    after = analyze_profile(system, after_inputs)
+
+    before_prof = before["profile"]
+    after_prof = after["profile"]
+    after_tier = after["rules"]["final_tier"]
+    before_tier = before["rules"]["final_tier"]
+    after_risk = after["bayesian"]["posterior"]
+
+    remaining_surplus = after_prof["net_surplus"]
+    daily_safe_spend = max(remaining_surplus, 0.0) / 30.0
+    surplus_share_used = (
+        (spend / before_prof["net_surplus"]) if before_prof["net_surplus"] > 0 else 1.0
+    )
+
+    freq_label = "every month" if is_recurring else "today"
+    reasons: list[str] = []
+
+    if spend == 0:
+        verdict_code = "YES"
+        verdict_title = "No Extra Spend Entered"
+        verdict_summary = "Enter an amount above ₹0 to check if a purchase fits your budget."
+    elif remaining_surplus < 0:
+        verdict_code = "NO"
+        verdict_title = f"Skip {item_name} (₹{spend:,.0f} {freq_label})"
+        verdict_summary = (
+            f"Spending ₹{spend:,.0f} leaves your monthly cashflow at -₹{abs(remaining_surplus):,.0f}. "
+            "Cover fixed bills and debt EMIs first before taking on extra discretionary spend."
+        )
+        reasons.append(f"Net monthly balance after spend: -₹{abs(remaining_surplus):,.0f}")
+    elif after_tier == 0 or after_risk >= 0.60:
+        verdict_code = "NO"
+        verdict_title = f"Skip {item_name} (₹{spend:,.0f} {freq_label})"
+        verdict_summary = (
+            f"Your profile is in high financial stress ({after_risk:.0%} distress risk, "
+            f"DTI {after_prof['debt_to_income']:.0%}). Hold off on non-essential spending for now."
+        )
+        reasons.append(f"Distress risk after spend: {after_risk:.1%}")
+        reasons.append(f"Savings rate drops to {after_prof['savings_rate']:.1%}")
+    elif (
+        after_tier == 1
+        or after_tier < before_tier
+        or after_risk >= 0.30
+        or surplus_share_used > 0.25
+        or (is_recurring and surplus_share_used > 0.15)
+    ):
+        verdict_code = "CAUTION"
+        verdict_title = f"Think Twice on {item_name} (₹{spend:,.0f} {freq_label})"
+        if surplus_share_used > 0.25:
+            verdict_summary = (
+                f"You have enough cash, but this single spend eats {surplus_share_used:.0%} of your "
+                f"remaining monthly surplus (leaving ₹{remaining_surplus:,.0f}). Go ahead only if you trim another want this week."
+            )
+        else:
+            verdict_summary = (
+                f"Borderline fit: your budget is in Optimization mode (savings rate {after_prof['savings_rate']:.1%}, "
+                f"emergency buffer {after_prof['emergency_fund_months']:.1f} mo). Prefer a lower-cost option or balance it later this week."
+            )
+        reasons.append(f"Uses {min(surplus_share_used, 1.0):.0%} of remaining monthly surplus")
+        reasons.append(f"Leaves ₹{remaining_surplus:,.0f} for savings & unexpected costs")
+    else:
+        verdict_code = "YES"
+        verdict_title = f"Go Ahead — Enjoy {item_name} (₹{spend:,.0f} {freq_label})"
+        verdict_summary = (
+            f"Fits comfortably inside your budget. You will still save {after_prof['savings_rate']:.1%} of your income "
+            f"(₹{remaining_surplus:,.0f} left this month) with low financial risk ({after_risk:.1%})."
+        )
+        reasons.append(f"Leaves ₹{remaining_surplus:,.0f} monthly surplus (~₹{daily_safe_spend:,.0f}/day)")
+        reasons.append(f"Maintains {after['rules']['final_label']} status & {after_prof['emergency_fund_months']:.1f} mo buffer")
+
+    return {
+        "item_name": item_name,
+        "amount": spend,
+        "is_recurring": is_recurring,
+        "verdict_code": verdict_code,
+        "verdict_title": verdict_title,
+        "verdict_summary": verdict_summary,
+        "reasons": reasons,
+        "before": before,
+        "after": after,
+        "remaining_surplus": remaining_surplus,
+        "daily_safe_spend": daily_safe_spend,
+        "surplus_share_used": surplus_share_used,
+    }
+
