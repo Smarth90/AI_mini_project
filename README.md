@@ -24,8 +24,8 @@ User Inputs / Demo Presets (app.py)
 ┌───────────────┐   ┌───────────────┐   ┌───────────────────┐
 │  ml_engine.py │   │ bayesian_     │   │ clustering_       │
 │  (CO-3)       │   │ engine.py     │   │ engine.py (CO-3)  │
-│  SVM-RBF +    │   │ (CO-2)        │   │ PCA (2D) +        │
-│  DT/KNN/RF    │   │ Laplace CPT   │   │ K-Means (k=3)     │
+│  SVM (RBF)    │   │ (CO-2)        │   │ PCA (2D) +        │
+│  Classifier   │   │ Laplace CPT   │   │ K-Means (k=3)     │
 └───────┬───────┘   └───────┬───────┘   └─────────┬─────────┘
         │                   │                     │
         ▼                   │                     │
@@ -54,28 +54,26 @@ User Inputs / Demo Presets (app.py)
 | File | Syllabus Mapping | Responsibility |
 | :--- | :--- | :--- |
 | `engines/data_engine.py` | Data & Feature Layer | Deterministic 2,500-sample dataset generator (`seed=42`) and live user ratio calculator (`fixed_ratio`, `discretionary_ratio`, `savings_rate`, `debt_to_income`). |
-| `engines/ml_engine.py` | **CO-3** (Supervised ML) | Trains & benchmarks `Decision Tree`, `KNN (k=9)`, `Random Forest`, and production `SVM (RBF Kernel)` (`StandardScaler`, confusion matrix, classification report). |
+| `engines/ml_engine.py` | **CO-3** (Supervised ML) | Trains & evaluates the `SVM (RBF Kernel)` decision classifier (`StandardScaler`, confusion matrix, classification report). |
 | `engines/bayesian_engine.py` | **CO-2** (Probabilistic AI) | Learns Laplace-smoothed Conditional Probability Table `P(Evidence | Distress)` over `HighDTI`, `LowEF`, `HighImpulse`, `VolatileIncome` and computes posterior `P(Distress=1 | E)`. |
 | `engines/clustering_engine.py` | **CO-3** (Unsupervised ML) | Standardizes 4 behavioral features, fits 2D `PCA` + `KMeans(n_clusters=3)`, ranks personas by ascending mean `savings_rate`, and returns live user PCA coordinates. |
 | `engines/rules_engine.py` | **CO-4** (Symbolic Reasoning) | Enforces the `0.65` confidence gate and sequential forward-chaining guardrails (`R1_NegativeCashflow`, `R2_HighDTI`, `R3_LowEmergencyBuffer`, `R4_ImpulseGuard`). |
 | `engines/fairness_engine.py` | **CO-4** (Responsible AI) | Partitions hold-out test profiles into 3 income terciles and audits subgroup Accuracy, Weighted F1, `'Grow'` rate, and Max Accuracy Disparity. |
 | `engines/decision_orchestrator.py` | **CO-5** (Hybrid Integration) | Bundles all engines via `build_system()` and exposes `analyze_profile()` + `simulate_what_if()`. |
 | `ui/styles.py` | Presentation Layer | Dark fintech CSS theme (`#0B1120` slate / `#111827` cards) and color-coded decision banner/card builders. |
-| `ui/charts.py` | Visualization Layer | 7 interactive Plotly figures (probabilities, 50/30/20 budget comparison, What-If shift, model benchmark, confusion matrix, 2D PCA clusters, fairness bars). |
-| `train_eval.py` | CLI Verification | Standalone terminal script printing all benchmarks, gating stats, clustering summary, CPT, and fairness audit. |
-| `app.py` | Frontend Entry Point | 3-tab Streamlit UI with 3 one-click demo presets, live ratio pills, and expandable Viva Quick-Explain panel. |
+| `ui/charts.py` | Visualization Layer | 6 interactive Plotly figures (probabilities, 50/30/20 budget comparison, What-If shift, confusion matrix, 2D PCA clusters, fairness bars). |
+| `train_eval.py` | CLI Verification | Standalone terminal script printing model metrics, gating stats, clustering summary, CPT, and fairness audit. |
+| `app.py` | Frontend Entry Point | 3-tab Streamlit UI with 3 one-click demo presets, live ratio pills, and expandable decision explanation panel. |
 
 ---
 
-## Verified Benchmark Metrics (`n = 2500`, 80/20 Stratified Split, `seed = 42`)
+## Verified Evaluation Metrics (`n = 2500`, 80/20 Stratified Split, `seed = 42`)
 
-### Supervised Models (`engines/ml_engine.py`)
-| Model | Feature Scaling | Hold-Out Accuracy | Weighted F1 | Macro F1 | Role |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| Decision Tree (`max_depth=6`, `min_samples_leaf=10`) | No | `82.20%` | `0.8208` | `0.8240` | Benchmark |
-| KNN (`n_neighbors=9`, `weights='distance'`) | Yes | `84.20%` | `0.8408` | `0.8435` | Benchmark |
-| Random Forest (`n_estimators=150`, `max_depth=10`) | No | `87.00%` | `0.8695` | `0.8717` | Benchmark |
-| **SVM (`kernel='rbf'`, `C=1.5`, `probability=True`)** | **Yes** | **`89.00%`** | **`0.8890`** | **`0.8910`** | **Production Primary** |
+### Production Decision Model (`engines/ml_engine.py`)
+- **Classifier:** `SVC(kernel='rbf', C=1.5, probability=True, random_state=42)` with `StandardScaler`
+- **Hold-Out Test Accuracy:** `89.00%`
+- **Weighted F1 Score:** `0.8890`
+- **Macro F1 Score:** `0.8910`
 
 ### Confidence Gate, Symbolic Rules, Clustering, Bayesian & Fairness Audit
 - **Confidence Gate (`threshold = 0.65`):**

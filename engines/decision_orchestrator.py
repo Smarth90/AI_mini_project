@@ -13,14 +13,14 @@ from engines.bayesian_engine import compute_distress_posterior, fit_bayesian_cpt
 from engines.clustering_engine import assign_persona, fit_clustering
 from engines.data_engine import STABILITY_LABELS, compute_user_profile, generate_dataset
 from engines.fairness_engine import run_fairness_audit
-from engines.ml_engine import predict_profile, train_and_evaluate_models
+from engines.ml_engine import predict_profile, train_and_evaluate_model
 from engines.rules_engine import apply_safety_rules, evaluate_rules_and_gating
 
 
 def build_system(n_samples: int = 2500, seed: int = 42) -> dict:
     """Build and bundle all FinDecide AI engines from a single deterministic run."""
     df = generate_dataset(n_samples=n_samples, seed=seed)
-    ml_bundle = train_and_evaluate_models(df)
+    ml_bundle = train_and_evaluate_model(df)
     bayesian_bundle = fit_bayesian_cpt(df)
     clustering_bundle = fit_clustering(df)
 

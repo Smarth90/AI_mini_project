@@ -1,12 +1,14 @@
 """
 Standalone CLI training & evaluation script for FinDecide AI (18B1WCI772).
 
-Demonstrates all modular AI engines (ML benchmarks, confidence gating,
+Demonstrates all modular AI engines (SVM-RBF classifier evaluation, confidence gating,
 symbolic safety rules, PCA + K-Means clustering, Bayesian CPT, and
 income-tercile fairness audit) directly in the terminal.
 """
 
 from __future__ import annotations
+
+import pandas as pd
 
 from engines.data_engine import TIER_LABELS
 from engines.decision_orchestrator import build_system
@@ -35,14 +37,28 @@ def main() -> None:
     print(f"Dataset Size      : {len(df)} profiles (80/20 stratified split)")
     print(f"Class Distribution: {dist_str}")
 
-    _print_banner("1. Supervised Model Benchmarks (CO-3)")
-    bench = ml["benchmark_df"].copy()
-    bench["Accuracy"] = bench["Accuracy"].map(lambda v: f"{v * 100:.2f}%")
-    bench["Weighted F1"] = bench["Weighted F1"].map(lambda v: f"{v:.4f}")
-    bench["Macro F1"] = bench["Macro F1"].map(lambda v: f"{v:.4f}")
-    print(bench.to_string(index=False))
+    _print_banner("1. Decision Model Evaluation — SVM (RBF Kernel, CO-3)")
+    m = ml["metrics"]
+    print(f"Model             : {ml['model_name']} (StandardScaler, C=1.5)")
+    print(f"Hold-Out Accuracy : {m['accuracy'] * 100:.2f}%")
+    print(f"Weighted F1       : {m['weighted_f1']:.4f}")
+    print(f"Macro F1          : {m['macro_f1']:.4f}")
 
-    _print_banner("2. SVM (RBF Kernel) Confusion Matrix & Confidence Gate (CO-4)")
+    rep = ml["classification_report"]
+    rep_rows = [
+        {
+            "Class": label,
+            "Precision": f"{rep[label]['precision']:.4f}",
+            "Recall": f"{rep[label]['recall']:.4f}",
+            "F1-Score": f"{rep[label]['f1-score']:.4f}",
+            "Support": int(rep[label]["support"]),
+        }
+        for label in ("Stabilize", "Optimize", "Grow")
+    ]
+    print("\nPer-Class Classification Report:")
+    print(pd.DataFrame(rep_rows).to_string(index=False))
+
+    _print_banner("2. Confusion Matrix & Confidence Gate (CO-4)")
     print("Confusion Matrix (rows=Actual [0,1,2], cols=Predicted [0,1,2]):")
     print(ml["confusion_matrix"])
     print(
@@ -90,4 +106,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

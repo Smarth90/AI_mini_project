@@ -10,7 +10,6 @@ from ui.charts import (
     plot_class_probabilities,
     plot_confusion_matrix,
     plot_fairness_audit,
-    plot_model_benchmark,
     plot_pca_clusters,
     plot_whatif_probability_shift,
 )
@@ -309,14 +308,14 @@ def main() -> None:
         for rule in rules_res["rule_trace"]:
             st.markdown(render_rule_row(rule), unsafe_allow_html=True)
 
-        with st.expander("How This Decision Was Made (Viva Quick-Explain)", expanded=False):
+        with st.expander("How This Decision Was Made", expanded=False):
             st.markdown(
                 f"""
 **1. Data & Ratio Engineering (`engines/data_engine.py`)**
 - Raw inputs were normalized into **Fixed Ratio** (`{prof['fixed_ratio']:.1%}`), **Discretionary Ratio** (`{prof['discretionary_ratio']:.1%}`), **Savings Rate** (`{prof['savings_rate']:.1%}`), and **Debt-to-Income** (`{prof['debt_to_income']:.1%}`).
 
 **2. Supervised ML Classification (`engines/ml_engine.py` — CO-3)**
-- Standardized features were passed to the production **SVM (RBF Kernel)** trained on 2,000 profiles (`89.00%` hold-out accuracy).
+- Standardized features were passed to the **SVM (RBF Kernel)** classifier trained on 2,000 profiles (`89.00%` hold-out accuracy).
 - Predicted raw class: **`{ml_res['predicted_label']}`** with probabilities — Stabilize: `{ml_res['probabilities'][0]:.1%}`, Optimize: `{ml_res['probabilities'][1]:.1%}`, Grow: `{ml_res['probabilities'][2]:.1%}`.
 
 **3. Bayesian Distress Posterior (`engines/bayesian_engine.py` — CO-2)**
@@ -430,24 +429,50 @@ def main() -> None:
         bayes_bundle = system["bayesian"]
         fairness_bundle = system["fairness"]
 
-        st.markdown("#### 1. Supervised Model Benchmarks (CO-3)")
-        bench_disp = ml_bundle["benchmark_df"].copy()
-        bench_disp["Accuracy"] = (bench_disp["Accuracy"] * 100).map(lambda v: f"{v:.2f}%")
-        bench_disp["Weighted F1"] = bench_disp["Weighted F1"].map(lambda v: f"{v:.4f}")
-        bench_disp["Macro F1"] = bench_disp["Macro F1"].map(lambda v: f"{v:.4f}")
-
-        b_left, b_right = st.columns([1.05, 1.25])
-        with b_left:
-            st.dataframe(bench_disp, use_container_width=True, hide_index=True)
-            st.caption(
-                "Primary model: **SVM (RBF Kernel, C=1.5)** evaluated on stratified 20% hold-out test split (n = 500)."
+        st.markdown("#### 1. Decision Model Performance — SVM (RBF Kernel, CO-3)")
+        m_stats = ml_bundle["metrics"]
+        m1, m2, m3, m4 = st.columns(4)
+        with m1:
+            st.markdown(
+                render_kpi_card(
+                    "Decision Classifier",
+                    ml_bundle["model_name"],
+                    "StandardScaler + RBF (C=1.5)",
+                    accent="#10B981",
+                ),
+                unsafe_allow_html=True,
             )
-        with b_right:
-            st.plotly_chart(
-                plot_model_benchmark(ml_bundle["benchmark_df"]),
-                use_container_width=True,
+        with m2:
+            st.markdown(
+                render_kpi_card(
+                    "Hold-Out Test Accuracy",
+                    f"{m_stats['accuracy']*100:.2f}%",
+                    f"Stratified 80/20 split (n = {len(ml_bundle['y_test'])})",
+                    accent="#38BDF8",
+                ),
+                unsafe_allow_html=True,
+            )
+        with m3:
+            st.markdown(
+                render_kpi_card(
+                    "Weighted F1 Score",
+                    f"{m_stats['weighted_f1']:.4f}",
+                    f"Macro F1: {m_stats['macro_f1']:.4f}",
+                    accent="#A78BFA",
+                ),
+                unsafe_allow_html=True,
+            )
+        with m4:
+            st.markdown(
+                render_kpi_card(
+                    "Training Corpus",
+                    f"{len(ml_bundle['y_train']):,} Profiles",
+                    "9 normalized financial features",
+                ),
+                unsafe_allow_html=True,
             )
 
+        st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
         st.markdown("#### 2. Confusion Matrix, Confidence Gate & Rule Override Audit (CO-4)")
         g1, g2, g3, g4 = st.columns(4)
         with g1:

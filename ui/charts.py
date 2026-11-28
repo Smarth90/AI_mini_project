@@ -95,7 +95,7 @@ def plot_budget_comparison(budget_df: pd.DataFrame) -> go.Figure:
             textposition="outside",
         )
     )
-    fig = _apply_dark_theme(fig, "Actual Budget vs. 50/30/20 Benchmark", height=310)
+    fig = _apply_dark_theme(fig, "Actual Budget vs. 50/30/20 Target", height=310)
     fig.update_layout(barmode="group")
     max_y = max(float(budget_df["Actual (%)"].max()), 60.0) * 1.18
     fig.update_yaxes(range=[0, max_y], title_text="Share of Monthly Income (%)")
@@ -135,32 +135,6 @@ def plot_whatif_probability_shift(
     fig = _apply_dark_theme(fig, "ML Action Probability Shift (Current vs. Simulated)", height=340)
     fig.update_layout(barmode="group")
     fig.update_yaxes(range=[0, 114], title_text="Predicted Probability (%)")
-    return fig
-
-
-def plot_model_benchmark(benchmark_df: pd.DataFrame) -> go.Figure:
-    """Grouped bar chart comparing Accuracy, Weighted F1, and Macro F1 across 4 models."""
-    fig = go.Figure()
-    metrics = [
-        ("Accuracy", "#10B981"),
-        ("Weighted F1", "#38BDF8"),
-        ("Macro F1", "#A78BFA"),
-    ]
-    for metric, color in metrics:
-        vals = benchmark_df[metric] * 100.0
-        fig.add_trace(
-            go.Bar(
-                name=metric,
-                x=benchmark_df["Model"],
-                y=vals,
-                marker_color=color,
-                text=[f"{v:.2f}%" for v in vals],
-                textposition="outside",
-            )
-        )
-    fig = _apply_dark_theme(fig, "Hold-Out Test Benchmark Across 4 Supervised Models", height=350)
-    fig.update_layout(barmode="group")
-    fig.update_yaxes(range=[60, 102], title_text="Score (%)")
     return fig
 
 
